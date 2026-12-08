@@ -1,0 +1,29 @@
+-- 创建房间表
+create table rooms (
+  id text primary key,
+  password text not null,
+  deck jsonb not null default '[]'::jsonb, -- 存剩余牌库
+  log jsonb not null default '[]'::jsonb,  -- 存操作日志
+  created_at timestamptz default now()
+);
+
+-- 创建玩家表
+create table players (
+  id bigint primary key generated always as identity,
+  room_id text references rooms(id) on delete cascade,
+  name text not null,
+  cards jsonb not null default '[]'::jsonb, -- 存两张手牌
+  revealed boolean[] not null default '{false,false}', -- 是否已销毁/翻开
+  alive boolean not null default true,
+  joined_at timestamptz default now(),
+  unique(room_id, name) -- 同一房间内昵称不重复
+);
+
+-- 开启表的实时订阅功能（让前端能收到变化通知）
+alter publication supabase_realtime add table rooms;
+alter publication supabase_realtime add table players;
+
+ALTER TABLE rooms DISABLE ROW LEVEL SECURITY;
+ALTER TABLE players DISABLE ROW LEVEL SECURITY;
+
+ALTER TABLE rooms ADD COLUMN updated_at timestamptz default now();
