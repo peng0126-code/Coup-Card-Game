@@ -33,31 +33,10 @@
   /* ===== 游戏主界面布局（默认手机端上下排列） ===== */
   #screen-game { gap: 8px; }
   
-  /* 手机端：左侧面板占据剩余所有高度 */
-  .left-panel { 
-    display:flex; 
-    flex-direction:column; 
-    gap:8px; 
-    flex: 1; /* 关键：占满剩余空间 */
-    min-height: 0; /* 关键：允许内部滚动，不撑破父容器 */
-  }
-  /* 手机端：右侧面板不收缩，保持固有尺寸 */
-  .right-panel { 
-    display:flex; 
-    flex-direction:column; 
-    gap:8px; 
-    flex-shrink: 0; /* 关键：绝对不压缩 */
-  }
+  .left-panel { display:flex; flex-direction:column; gap:8px; flex: 1; min-height: 0; }
+  .right-panel { display:flex; flex-direction:column; gap:8px; flex-shrink: 0; }
 
-  /* 玩家列表：自适应高度，撑满 left-panel 剩余空间 */
-  .players { 
-    background:#16213e; 
-    border-radius:10px; 
-    padding:8px 12px; 
-    flex: 1; /* 关键：吃满剩余高度 */
-    overflow-y:auto; 
-    min-height: 80px; /* 给个最小高度保证能看，太小的话内部滚动 */
-  }
+  .players { background:#16213e; border-radius:10px; padding:8px 12px; flex: 1; overflow-y:auto; min-height: 80px; }
   .player-row { display:flex; justify-content:space-between; align-items:center; 
                 padding:8px 0; font-size:14px; border-bottom:1px solid #222; }
   .player-row:last-child { border:none; }
@@ -68,17 +47,7 @@
   
   .hint { font-size:12px; color:#888; text-align:center; flex-shrink:0; margin-bottom:4px; }
 
-  /* 卡片区：不压缩 */
-  .cards-area { 
-    display:flex; 
-    gap:10px; 
-    flex: 1; 
-    min-height: 0; 
-    align-items:center; 
-    justify-content:center; 
-    margin-bottom:8px; 
-    flex-shrink: 0; /* 关键：不压缩卡牌 */
-  }
+  .cards-area { display:flex; gap:10px; flex: 1; min-height: 0; align-items:center; justify-content:center; margin-bottom:8px; flex-shrink: 0; }
   .card-column { flex:1; display:flex; flex-direction:column; gap:8px; min-width:0; max-width:240px; }
   
   .card { position:relative; width:100%; aspect-ratio: 3 / 4; border-radius:12px;
@@ -104,57 +73,30 @@
   .btn-replace { background:#0f3460; }
   .btn-destroy { background:#7a1f2b; }
 
-  /* 换卡大按钮 */
   .btn-swap { width:100%; padding:14px; font-size:16px; font-weight:700;
               background:#533483; color:#fff; border:none; border-radius:8px;
               margin-bottom:8px; cursor:pointer; flex-shrink:0; }
   .btn-swap:active { background:#3d2561; }
 
-  /* 日志框：固定高度 */
   .log { font-size:12px; color:#888; flex-shrink:0; height: 100px; overflow-y:auto;
          background:#0d0d1a; border-radius:8px; padding:8px; }
   .log div { margin-bottom: 4px; line-height: 1.4; }
 
-  /* ===== 电脑端布局 (宽度 >= 768px) ===== */
   @media (min-width: 768px) {
-    #screen-game {
-      flex-direction: row;
-      gap: 24px;
-      align-items: stretch;
-    }
-    .left-panel {
-      flex: 1;
-      justify-content: flex-start;
-    }
-    .players {
-      flex: 1; /* 电脑上玩家列表撑满上方 */
-      min-height: auto;
-    }
-    .right-panel {
-      width: 380px; /* 固定右侧宽度 */
-      justify-content: center;
-    }
-    .log {
-      flex: 1; /* 电脑上日志撑满下方 */
-      height: auto;
-      max-height: none;
-    }
-    .cards-area {
-      flex: initial;
-      height: 300px;
-    }
-    .card-column {
-      max-width: 180px;
-    }
+    #screen-game { flex-direction: row; gap: 24px; align-items: stretch; }
+    .left-panel { flex: 1; justify-content: flex-start; }
+    .players { flex: 1; min-height: auto; }
+    .right-panel { width: 380px; justify-content: center; }
+    .log { flex: 1; height: auto; max-height: none; }
+    .cards-area { flex: initial; height: 300px; }
+    .card-column { max-width: 180px; }
   }
 
-  /* ===== 弹窗通用 ===== */
   .modal { display: none; position: fixed; inset: 0; z-index: 100;
            background: rgba(0,0,0,0.92); flex-direction: column;
            align-items: center; justify-content: center; }
   .modal.active { display: flex; }
   
-  /* 相册 */
   .gallery-img-container { flex: 1; width: 100%; max-width: 100vw; max-height: calc(100vh - 80px);
     display: flex; align-items: center; justify-content: center; padding: 10px; }
   #gallery-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
@@ -170,7 +112,6 @@
   .gallery-close:active { color: #fff; }
   .gallery-indicator { color: #888; font-size: 14px; user-select: none; }
 
-  /* 换卡弹窗 */
   #swap-modal { padding: 16px; }
   .swap-header { font-size: 18px; font-weight: bold; margin-bottom: 16px; text-align: center; flex-shrink: 0;}
   .swap-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 520px; flex: 1; min-height: 0;}
@@ -210,13 +151,11 @@
 
 <!-- 游戏页 -->
 <div id="screen-game" class="screen">
-  <!-- 左侧（电脑端展示玩家和日志） -->
   <div class="left-panel">
     <div class="players" id="players-list"></div>
     <div class="log" id="log"></div>
   </div>
 
-  <!-- 右侧（卡牌与操作） -->
   <div class="right-panel">
     <div class="header">
       <h1 id="room-title"></h1>
@@ -298,7 +237,25 @@ const IMG = {
   Ambassador: "image/Ambassador.jpg",
   Contessa: "image/Contessa.jpg"
 };
+const GALLERY_IMAGES = ["image/Rules.jpg", "image/Duke.jpg", "image/Assassin.jpg", "image/Captain.jpg", "image/Ambassador.jpg", "image/Contessa.jpg"];
+
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// ====== 新增：页面加载时静默预加载所有图片 ======
+function preloadAllImages() {
+  // 预加载角色牌
+  Object.values(IMG).forEach(src => {
+    const img = new Image();
+    img.src = src;
+  });
+  // 预加载相册（包含规则图）
+  GALLERY_IMAGES.forEach(src => {
+    const img = new Image();
+    img.src = src;
+  });
+}
+preloadAllImages();
+// ============================================
 
 // ====== 3. 状态 ======
 let roomId = "", myId = "", myPass = "";
@@ -307,7 +264,6 @@ let currentMe = null;
 const $ = id => document.getElementById(id);
 const status = msg => $("status").textContent = msg;
 
-const GALLERY_IMAGES = ["image/Rules.jpg", "image/Duke.jpg", "image/Assassin.jpg", "image/Captain.jpg", "image/Ambassador.jpg", "image/Contessa.jpg"];
 let galleryIndex = 0;
 
 let swapSelection = [];
