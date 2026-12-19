@@ -28,9 +28,34 @@
   .login-btn { width:100%; padding:14px; font-size:16px; border-radius:8px;
                border:none; background:#e94560; color:#fff; font-weight:600;
                margin-bottom:10px; cursor:pointer; }
-  #status { text-align:center; font-size:13px; color:#888; margin-top:12px; }
+  .login-btn.secondary { background:#3a3a5a; }
+  #status { text-align:center; font-size:13px; color:#888; margin-top:12px; min-height:20px; }
 
-  /* ===== 游戏主界面布局（默认手机端上下排列） ===== */
+  /* 默认（创建/加入房间）区块 */
+  #normal-entry-area { display:block; }
+  #normal-entry-area.hidden { display:none; }
+
+  /* 代码进入区块 */
+  #code-entry-area { display:none; margin-top:0; }
+  #code-entry-area.active { display:block; }
+  .code-entry-row { display:flex; gap:8px; margin-bottom:10px; }
+  .code-entry-row input { margin-bottom:0; flex:1; }
+  .code-entry-actions { display:flex; gap:8px; }
+  .code-entry-actions button { flex:1; padding:12px; font-size:15px; font-weight:600;
+    border-radius:8px; border:none; cursor:pointer; }
+  #btn-code-join { background:#e94560; color:#fff; }
+  #btn-code-cancel { background:#444; color:#fff; }
+
+  /* 房主分享区 */
+  .share-bar { background:#16213e; border-radius:10px; padding:10px 12px; margin-bottom:8px;
+    display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .share-bar .room-code { font-family: monospace; font-size:18px; font-weight:700; color:#4ade80;
+    letter-spacing:2px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .share-bar button { background:#0f3460; color:#fff; border:none; padding:8px 12px;
+    font-size:13px; border-radius:6px; cursor:pointer; flex-shrink:0; }
+  .share-bar button:active { background:#1a4a7a; }
+
+  /* ===== 游戏主界面布局 ===== */
   #screen-game { gap: 8px; }
   
   .left-panel { display:flex; flex-direction:column; gap:8px; flex: 1; min-height: 0; }
@@ -134,6 +159,10 @@
   #btn-swap-confirm { background: #4ade80; color: #000; }
   #btn-swap-confirm:disabled { background: #333; color: #666; cursor: not-allowed; }
   #btn-swap-cancel { background: #444; color: #fff; }
+
+  /* 错误提示高亮 */
+  #status.error { color: #e94560; font-weight: 600; }
+  #status.success { color: #4ade80; }
 </style>
 </head>
 <body>
@@ -141,17 +170,42 @@
 <!-- 登录页 -->
 <div id="screen-login" class="screen active">
   <h1 style="text-align:center; margin-top:20px;">🎭 Coup 发牌器</h1>
-  <input id="in-room" placeholder="房间号（建议随机，如 coup-a8f3k2）" autocapitalize="off">
-  <input id="in-pass" placeholder="房间密码" type="password">
-  <input id="in-name" placeholder="你的昵称 / ID" autocapitalize="off">
-  <button class="login-btn" onclick="joinRoom()">进入房间</button>
-  <div class="hint">房间不存在会自动创建。密码用于防止陌生人加入。</div>
+
+  <!-- 默认区块：创建/加入房间 -->
+  <div id="normal-entry-area">
+    <input id="in-room" placeholder="房间号（留空则自动生成6位代码）" autocapitalize="off" style="text-transform:uppercase;">
+    <input id="in-pass" placeholder="房间密码" type="password">
+    <input id="in-name" placeholder="你的昵称 / ID" autocapitalize="off">
+    <button class="login-btn" onclick="joinRoom()">进入房间</button>
+    <button class="login-btn secondary" onclick="toggleCodeEntry()">🔑 用代码进入房间</button>
+    <div class="hint">房间不存在会自动创建。密码用于防止陌生人加入。</div>
+  </div>
+
+  <!-- 代码进入区块 -->
+  <div id="code-entry-area">
+    <div class="code-entry-row">
+      <input id="in-code-room" placeholder="房间代码（6位大写字母/数字）" autocapitalize="off" style="text-transform:uppercase;">
+    </div>
+    <div class="code-entry-row">
+      <input id="in-code-name" placeholder="局内昵称" autocapitalize="off">
+    </div>
+    <div class="code-entry-actions">
+      <button id="btn-code-join" onclick="joinByCode()">加入</button>
+      <button id="btn-code-cancel" onclick="toggleCodeEntry()">取消</button>
+    </div>
+  </div>
+
   <div id="status"></div>
 </div>
 
 <!-- 游戏页 -->
 <div id="screen-game" class="screen">
   <div class="left-panel">
+    <div class="share-bar" id="share-bar" style="display:none;">
+      <span class="room-code" id="share-room-code"></span>
+      <button onclick="copyRoomCode()">复制代码</button>
+      <button onclick="copyShareLink()">分享链接</button>
+    </div>
     <div class="players" id="players-list"></div>
     <div class="log" id="log"></div>
   </div>
@@ -241,31 +295,34 @@ const GALLERY_IMAGES = ["image/Rules.jpg", "image/Duke.jpg", "image/Assassin.jpg
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
-// ====== 新增：页面加载时静默预加载所有图片 ======
+// 生成随机6位大写字母/数字房间代码
+function generateRoomCode() {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
 function preloadAllImages() {
-  // 预加载角色牌
-  Object.values(IMG).forEach(src => {
-    const img = new Image();
-    img.src = src;
-  });
-  // 预加载相册（包含规则图）
-  GALLERY_IMAGES.forEach(src => {
-    const img = new Image();
-    img.src = src;
-  });
+  Object.values(IMG).forEach(src => { const img = new Image(); img.src = src; });
+  GALLERY_IMAGES.forEach(src => { const img = new Image(); img.src = src; });
 }
 preloadAllImages();
-// ============================================
 
 // ====== 3. 状态 ======
 let roomId = "", myId = "", myPass = "";
 let peek = [false, false];
 let currentMe = null;
 const $ = id => document.getElementById(id);
-const status = msg => $("status").textContent = msg;
+const status = (msg, type) => {
+  const el = $("status");
+  el.textContent = msg;
+  el.className = type || "";
+};
 
 let galleryIndex = 0;
-
 let swapSelection = [];
 let swapDrawnRoles = [];
 let swapRequiredCount = 2;
@@ -409,14 +466,64 @@ window.confirmSwap = async function(){
 };
 
 // ====== 6. 加入 / 创建 ======
-window.joinRoom = async function joinRoom(){
-  roomId = $("in-room").value.trim().toLowerCase();
-  myPass = $("in-pass").value.trim();
-  myId   = $("in-name").value.trim();
-  if(!roomId || !myPass || !myId) return status("房间号、密码、昵称都要填");
+window.toggleCodeEntry = function(){
+  const normal = $("normal-entry-area");
+  const code = $("code-entry-area");
+  if(code.classList.contains("active")){
+    code.classList.remove("active");
+    normal.classList.remove("hidden");
+    status("");
+  } else {
+    normal.classList.add("hidden");
+    code.classList.add("active");
+    status("");
+    $("in-code-room").focus();
+  }
+};
+
+window.joinByCode = async function(){
+  let code = $("in-code-room").value.trim().toUpperCase();
+  const name = $("in-code-name").value.trim();
+  if(!code || !name) return status("房间代码和昵称都要填", "error");
+
+  status("正在查找房间...");
+  const { data: room, error } = await supabase.from('rooms').select('*').eq('id', code).maybeSingle();
+  if(error){
+    status("查询失败：" + error.message, "error");
+    return;
+  }
+  if(!room){
+    status("房间代码不存在，请检查后重试，或点取消返回创建页面。", "error");
+    $("in-code-room").focus();
+    return;
+  }
+
+  status("房间已找到，正在加入...");
+  const ok = await doJoinRoom(code, "", name);
+  if(!ok){
+    // doJoinRoom 内部已设置错误提示，留在代码输入区
+    return;
+  }
+};
+
+window.joinRoom = async function(){
+  let rid = $("in-room").value.trim().toUpperCase();
+  const pass = $("in-pass").value.trim();
+  const name = $("in-name").value.trim();
+  if(!rid) {
+    rid = generateRoomCode();
+  }
+  if(!pass || !name) return status("密码、昵称都要填", "error");
+  await doJoinRoom(rid, pass, name);
+};
+
+async function doJoinRoom(rid, pass, name){
+  roomId = rid;
+  myPass = pass;
+  myId = name;
 
   let { data: room, error } = await supabase.from('rooms').select('*').eq('id', roomId).maybeSingle();
-  if(error) return status("查询失败：" + error.message);
+  if(error){ status("查询失败：" + error.message, "error"); return false; }
 
   if(room && room.updated_at){
     const lastActive = new Date(room.updated_at).getTime();
@@ -435,24 +542,24 @@ window.joinRoom = async function joinRoom(){
       log: [`房间创建，${myId} 拿到 2 张牌`],
       updated_at: new Date().toISOString()
     });
-    if(roomErr) return status("创建房间失败：" + roomErr.message);
+    if(roomErr){ status("创建房间失败：" + roomErr.message, "error"); return false; }
     const { error: playerErr } = await supabase.from('players').insert({
       room_id: roomId, name: myId, cards: p0cards, revealed:[false,false], alive:true
     });
-    if(playerErr) return status("创建玩家失败：" + playerErr.message);
+    if(playerErr){ status("创建玩家失败：" + playerErr.message, "error"); return false; }
   } else {
-    if(room.password !== myPass) return status("密码错误");
+    if(pass && room.password !== pass){ status("密码错误", "error"); return false; }
     const { data: existing } = await supabase.from('players')
       .select('id').eq('room_id', roomId).eq('name', myId).maybeSingle();
     if(!existing){
       const deck = room.deck || [];
-      if(deck.length < 2) return status("牌池不够，无法加入");
+      if(deck.length < 2){ status("牌池不够，无法加入", "error"); return false; }
       const newCards = deck.slice(0,2);
       const restDeck = deck.slice(2);
       const { error: joinErr } = await supabase.from('players').insert({
         room_id: roomId, name: myId, cards: newCards, revealed:[false,false], alive:true
       });
-      if(joinErr) return status("加入失败：" + joinErr.message);
+      if(joinErr){ status("加入失败：" + joinErr.message, "error"); return false; }
       await supabase.from('rooms').update({
         deck: restDeck,
         log: [...(room.log || []), `${myId} 加入，拿到 2 张牌`],
@@ -466,8 +573,42 @@ window.joinRoom = async function joinRoom(){
   $("screen-login").classList.remove("active");
   $("screen-game").classList.add("active");
   $("room-title").textContent = `房间 ${roomId}`;
+  $("share-room-code").textContent = roomId;
+  $("share-bar").style.display = "flex";
   subscribeRealtime();
+  return true;
+}
+
+// 分享链接相关
+window.copyRoomCode = function(){
+  navigator.clipboard.writeText(roomId).then(() => {
+    alert("房间代码已复制：" + roomId);
+  }).catch(() => {
+    prompt("复制房间代码：", roomId);
+  });
 };
+
+window.copyShareLink = function(){
+  const base = window.location.href.split('?')[0].split('#')[0];
+  const url = `${base}?room=${encodeURIComponent(roomId)}`;
+  navigator.clipboard.writeText(url).then(() => {
+    alert("分享链接已复制，朋友点击即可自动加入：\n" + url);
+  }).catch(() => {
+    prompt("分享链接：", url);
+  });
+};
+
+function checkUrlRoom(){
+  const params = new URLSearchParams(window.location.search);
+  const rid = params.get('room');
+  if(rid){
+    $("normal-entry-area").classList.add("hidden");
+    $("code-entry-area").classList.add("active");
+    $("in-code-room").value = rid.toUpperCase();
+    $("in-code-name").focus();
+  }
+}
+window.addEventListener('load', checkUrlRoom);
 
 // ====== 7. 实时订阅 ======
 function subscribeRealtime(){
