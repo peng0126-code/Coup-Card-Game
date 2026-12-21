@@ -30,6 +30,8 @@
                margin-bottom:10px; cursor:pointer; }
   .login-btn.secondary { background:#3a3a5a; }
   #status { text-align:center; font-size:13px; color:#888; margin-top:12px; min-height:20px; }
+  #status.error { color:#e94560; font-weight:600; }
+  #status.success { color:#4ade80; }
 
   /* 默认（创建/加入房间）区块 */
   #normal-entry-area { display:block; }
@@ -63,10 +65,14 @@
 
   .players { background:#16213e; border-radius:10px; padding:8px 12px; flex: 1; overflow-y:auto; min-height: 80px; }
   .player-row { display:flex; justify-content:space-between; align-items:center; 
-                padding:8px 0; font-size:14px; border-bottom:1px solid #222; }
+                padding:8px 0; font-size:14px; border-bottom:1px solid #222; gap:6px; }
   .player-row:last-child { border:none; }
   .player-row.me { color:#e94560; font-weight:600; }
   .badge { font-size:12px; color:#888; }
+  .coins { font-size:13px; color:#f6c343; font-weight:600; white-space:nowrap; }
+  .coin-btn { background:transparent; border:1px solid #f6c343; color:#f6c343; font-size:13px;
+              padding:2px 6px; border-radius:6px; cursor:pointer; flex-shrink:0; line-height:1.2; }
+  .coin-btn:active { background:#f6c343; color:#000; }
   .kick-btn { background:transparent; color:#e94560; border:none; font-size:16px; 
               cursor:pointer; padding:0 4px; line-height:1; }
   
@@ -107,14 +113,29 @@
          background:#0d0d1a; border-radius:8px; padding:8px; }
   .log div { margin-bottom: 4px; line-height: 1.4; }
 
+  /* 电脑端整体容器 */
   @media (min-width: 768px) {
-    #screen-game { flex-direction: row; gap: 24px; align-items: stretch; }
-    .left-panel { flex: 1; justify-content: flex-start; }
-    .players { flex: 1; min-height: auto; }
-    .right-panel { width: 380px; justify-content: center; }
-    .log { flex: 1; height: auto; max-height: none; }
-    .cards-area { flex: initial; height: 300px; }
-    .card-column { max-width: 180px; }
+    #screen-game { flex-direction: row; gap: 24px; align-items: stretch; max-width: 1100px; padding: 20px 24px; }
+    .left-panel { flex: 1; min-width: 0; }
+    .right-panel { width: 400px; flex-shrink: 0; justify-content: center; padding: 12px; background: #141a30; border-radius: 14px; }
+
+    /* 左侧：分享栏固定，玩家列表自适应内容，日志占剩余 */
+    .share-bar { margin-bottom: 10px; padding: 10px 14px; }
+    .players { flex: 0 0 auto; max-height: 45vh; min-height: 60px; padding: 6px 14px; }
+    .log { flex: 1 1 0; height: auto; min-height: 120px; padding: 10px 12px; }
+
+    /* 右侧统一为卡片 */
+    .right-panel .header { margin-bottom: 6px; }
+    .right-panel .header h1 { font-size: 18px; }
+    .right-panel .hint { margin-bottom: 8px; }
+    .cards-area { flex: initial; height: 240px; gap: 14px; margin-bottom: 10px; }
+    .card-column { max-width: 150px; }
+    .btn-row button { padding: 10px 4px; font-size: 13px; }
+    .btn-swap { margin-bottom: 0; padding: 12px; font-size: 15px; }
+
+    /* 隐藏右侧重复的房间号（左侧分享栏已有） */
+    .right-panel .header h1 { display: none; }
+    .right-panel .header { justify-content: flex-end; }
   }
 
   .modal { display: none; position: fixed; inset: 0; z-index: 100;
@@ -160,9 +181,19 @@
   #btn-swap-confirm:disabled { background: #333; color: #666; cursor: not-allowed; }
   #btn-swap-cancel { background: #444; color: #fff; }
 
-  /* 错误提示高亮 */
-  #status.error { color: #e94560; font-weight: 600; }
-  #status.success { color: #4ade80; }
+  /* 游戏币选择弹窗 */
+  #coin-modal { padding: 16px; }
+  .coin-header { font-size: 18px; font-weight: bold; margin-bottom: 6px; text-align: center; }
+  .coin-sub { font-size: 13px; color: #aaa; margin-bottom: 16px; text-align: center; }
+  .coin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 420px; }
+  .coin-option { padding: 16px 8px; font-size: 17px; font-weight: 700; border-radius: 10px;
+                 border: none; cursor: pointer; background: #16213e; color: #f6c343; }
+  .coin-option.minus { color: #e94560; }
+  .coin-option:active { background: #0f3460; }
+  .coin-option:disabled { opacity: 0.3; cursor: not-allowed; }
+  .coin-actions { width: 100%; max-width: 420px; margin-top: 16px; }
+  .coin-actions button { width: 100%; padding: 12px; font-size: 15px; font-weight: 600;
+                         border-radius: 8px; border: none; cursor: pointer; background: #444; color: #fff; }
 </style>
 </head>
 <body>
@@ -272,6 +303,23 @@
   </div>
 </div>
 
+<!-- 游戏币选择弹窗 -->
+<div id="coin-modal" class="modal">
+  <div class="coin-header" id="coin-header">调整游戏币</div>
+  <div class="coin-sub" id="coin-sub"></div>
+  <div class="coin-grid">
+    <button class="coin-option" id="coin-plus-1" onclick="applyCoins(1)">+1</button>
+    <button class="coin-option" id="coin-plus-2" onclick="applyCoins(2)">+2</button>
+    <button class="coin-option" id="coin-plus-3" onclick="applyCoins(3)">+3</button>
+    <button class="coin-option minus" id="coin-minus-2" onclick="applyCoins(-2)">-2</button>
+    <button class="coin-option minus" id="coin-minus-3" onclick="applyCoins(-3)">-3</button>
+    <button class="coin-option minus" id="coin-minus-7" onclick="applyCoins(-7)">-7</button>
+  </div>
+  <div class="coin-actions">
+    <button onclick="closeCoinModal()">取消</button>
+  </div>
+</div>
+
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
@@ -315,6 +363,8 @@ preloadAllImages();
 let roomId = "", myId = "", myPass = "";
 let peek = [false, false];
 let currentMe = null;
+let currentPlayers = [];
+let coinTargetName = null;
 const $ = id => document.getElementById(id);
 const status = (msg, type) => {
   const el = $("status");
@@ -465,7 +515,49 @@ window.confirmSwap = async function(){
   peek = [false, false];
 };
 
-// ====== 6. 加入 / 创建 ======
+// ====== 6. 游戏币逻辑 ======
+window.openCoinModal = function(name){
+  coinTargetName = name;
+  const p = currentPlayers.find(x => x.name === name);
+  if(!p) return;
+  const coins = p.coins ?? 0;
+  $("coin-header").textContent = `调整 ${name} 的游戏币`;
+  $("coin-sub").textContent = `当前：${coins} 币`;
+  $("coin-minus-2").disabled = coins < 2;
+  $("coin-minus-3").disabled = coins < 3;
+  $("coin-minus-7").disabled = coins < 7;
+  $("coin-plus-1").disabled = false;
+  $("coin-plus-2").disabled = false;
+  $("coin-plus-3").disabled = false;
+  $("coin-modal").classList.add("active");
+};
+
+window.closeCoinModal = function(){
+  $("coin-modal").classList.remove("active");
+  coinTargetName = null;
+};
+
+window.applyCoins = async function(delta){
+  if(!coinTargetName) return;
+  const p = currentPlayers.find(x => x.name === coinTargetName);
+  if(!p) return;
+  const oldCoins = p.coins ?? 0;
+  const newCoins = oldCoins + delta;
+  if(newCoins < 0){
+    alert("游戏币不能为负数！");
+    return;
+  }
+  await supabase.from('players').update({ coins: newCoins }).eq('id', p.id);
+
+  const sign = delta > 0 ? "+" : "";
+  const { data: room } = await supabase.from('rooms').select('log').eq('id', roomId).single();
+  const newLog = [...(room.log || []), `${coinTargetName} 游戏币 ${sign}${delta}（${oldCoins} → ${newCoins}）`];
+  await supabase.from('rooms').update({ log: newLog, updated_at: new Date().toISOString() }).eq('id', roomId);
+
+  closeCoinModal();
+};
+
+// ====== 7. 加入 / 创建 ======
 window.toggleCodeEntry = function(){
   const normal = $("normal-entry-area");
   const code = $("code-entry-area");
@@ -499,11 +591,7 @@ window.joinByCode = async function(){
   }
 
   status("房间已找到，正在加入...");
-  const ok = await doJoinRoom(code, "", name);
-  if(!ok){
-    // doJoinRoom 内部已设置错误提示，留在代码输入区
-    return;
-  }
+  await doJoinRoom(code, "", name);
 };
 
 window.joinRoom = async function(){
@@ -544,7 +632,7 @@ async function doJoinRoom(rid, pass, name){
     });
     if(roomErr){ status("创建房间失败：" + roomErr.message, "error"); return false; }
     const { error: playerErr } = await supabase.from('players').insert({
-      room_id: roomId, name: myId, cards: p0cards, revealed:[false,false], alive:true
+      room_id: roomId, name: myId, cards: p0cards, revealed:[false,false], alive:true, coins: 0
     });
     if(playerErr){ status("创建玩家失败：" + playerErr.message, "error"); return false; }
   } else {
@@ -557,7 +645,7 @@ async function doJoinRoom(rid, pass, name){
       const newCards = deck.slice(0,2);
       const restDeck = deck.slice(2);
       const { error: joinErr } = await supabase.from('players').insert({
-        room_id: roomId, name: myId, cards: newCards, revealed:[false,false], alive:true
+        room_id: roomId, name: myId, cards: newCards, revealed:[false,false], alive:true, coins: 0
       });
       if(joinErr){ status("加入失败：" + joinErr.message, "error"); return false; }
       await supabase.from('rooms').update({
@@ -579,7 +667,6 @@ async function doJoinRoom(rid, pass, name){
   return true;
 }
 
-// 分享链接相关
 window.copyRoomCode = function(){
   navigator.clipboard.writeText(roomId).then(() => {
     alert("房间代码已复制：" + roomId);
@@ -610,7 +697,7 @@ function checkUrlRoom(){
 }
 window.addEventListener('load', checkUrlRoom);
 
-// ====== 7. 实时订阅 ======
+// ====== 8. 实时订阅 ======
 function subscribeRealtime(){
   refreshAll();
   supabase.channel('room-changes')
@@ -638,31 +725,36 @@ async function refreshAll(){
     return;
   }
 
-  renderPlayers(players || []);
+  currentPlayers = players || [];
+  renderPlayers(currentPlayers);
   currentMe = me;
   renderMyCards(me);
   renderLog(room.log || []);
 }
 
-// ====== 8. 渲染玩家列表 ======
+// ====== 9. 渲染玩家列表 ======
 function renderPlayers(players){
   const el = $("players-list");
   el.innerHTML = "";
   players.forEach(p => {
     const aliveCards = p.revealed ? p.revealed.filter(r => !r).length : 0;
+    const coins = p.coins ?? 0;
     const div = document.createElement("div");
     div.className = "player-row" + (p.name === myId ? " me" : "");
     div.innerHTML = `
-      <span>${p.name}${p.name === myId ? " (我)" : ""} 
-        <span class="badge">${p.alive ? `存活 (现有 ${aliveCards} 张身份牌)` : "出局"}</span>
+      <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+        ${p.name}${p.name === myId ? " (我)" : ""}
+        <span class="badge">${p.alive ? `存活 ${aliveCards} 张牌` : "出局"}</span>
       </span>
+      <span class="coins">💰 ${coins}</span>
+      <button class="coin-btn" onclick="openCoinModal('${p.name}')" title="调整游戏币">💰</button>
       ${p.name !== myId ? `<button class="kick-btn" onclick="kickPlayer('${p.name}')" title="移出房间">✖</button>` : ""}
     `;
     el.appendChild(div);
   });
 }
 
-// ====== 9. 渲染卡片 ======
+// ====== 10. 渲染卡片 ======
 function renderMyCards(me){
   if(!me) return;
   [0,1].forEach(i=>{
@@ -705,7 +797,7 @@ function renderLog(log){
   el.scrollTop = el.scrollHeight;
 }
 
-// ====== 10. 按住眼睛 ======
+// ====== 11. 按住眼睛 ======
 document.querySelectorAll(".eye").forEach(eye=>{
   const i = Number(eye.dataset.i);
   const show = e => { e.preventDefault(); e.stopPropagation();
@@ -722,7 +814,7 @@ document.querySelectorAll(".eye").forEach(eye=>{
   eye.addEventListener("touchcancel", hide, {passive:false});
 });
 
-// ====== 11. 替换 ======
+// ====== 12. 替换 ======
 window.replaceCard = async function(i){
   const me = currentMe;
   if(!me || me.revealed?.[i]) return;
@@ -745,7 +837,7 @@ window.replaceCard = async function(i){
   peek[i] = false;
 };
 
-// ====== 12. 销毁 ======
+// ====== 13. 销毁 ======
 window.destroyCard = async function(i){
   const me = currentMe;
   if(!me || me.revealed?.[i]) return;
@@ -770,9 +862,9 @@ window.destroyCard = async function(i){
   peek[i] = false;
 };
 
-// ====== 13. 新开一局 ======
+// ====== 14. 新开一局 ======
 window.newGame = async function(){
-  if(!confirm("确定新开一局？所有人手牌、销毁状态、牌库和日志都会重置。")) return;
+  if(!confirm("确定新开一局？所有人手牌、销毁状态、游戏币、牌库和日志都会重置。")) return;
 
   const deck = shuffle([...ROLES]);
   const { data: players } = await supabase.from('players')
@@ -784,7 +876,7 @@ window.newGame = async function(){
     const cards = deck.slice(idx, idx+2);
     idx += 2;
     await supabase.from('players').update({
-      cards: cards, revealed: [false, false], alive: true
+      cards: cards, revealed: [false, false], alive: true, coins: 0
     }).eq('id', p.id);
   }
   const restDeck = deck.slice(idx);
@@ -798,7 +890,7 @@ window.newGame = async function(){
   peek = [false, false];
 };
 
-// ====== 14. 踢出玩家 ======
+// ====== 15. 踢出玩家 ======
 window.kickPlayer = async function(name){
   if(!confirm(`确定将 ${name} 移出房间？TA 的牌会被洗回牌库。`)) return;
 
