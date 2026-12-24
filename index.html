@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Coup 线下发牌器</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -13,7 +13,7 @@
   .screen { display:none; padding:16px; width:100%; max-width:900px; margin:0 auto; flex:1; min-height:0; }
   .screen.active { display:flex; flex-direction:column; }
 
-  /* 顶部栏（仅登录页等使用） */
+  /* 顶部栏 */
   .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-shrink:0; }
   .header h1 { font-size:20px; margin:0; }
   .header-right { display:flex; gap:8px; }
@@ -49,14 +49,14 @@
   #btn-code-cancel { background:#444; color:#fff; }
 
   /* 顶部分享与工具栏 */
-  .share-bar { background:#16213e; border-radius:10px; padding:10px 12px; margin-bottom:8px;
-    display:flex; align-items:center; gap:6px; flex-shrink:0; }
-  .share-bar .room-code { font-family: monospace; font-size:17px; font-weight:700; color:#4ade80;
-    letter-spacing:2px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .share-bar button { background:#0f3460; color:#fff; border:none; padding:7px 9px;
+  .share-bar { background:#16213e; border-radius:10px; padding:8px 10px; margin-bottom:8px;
+    display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:nowrap; }
+  .share-bar .room-code { font-family: monospace; font-size:16px; font-weight:700; color:#4ade80;
+    letter-spacing:1.5px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .share-bar button { background:#0f3460; color:#fff; border:none; padding:7px 8px;
     font-size:12px; border-radius:6px; cursor:pointer; flex-shrink:0; white-space:nowrap; }
   .share-bar button:active { background:#1a4a7a; }
-  .share-bar .icon-btn { border:1px solid #444; color:#bbb; padding:7px 9px; font-size:12px; }
+  .share-bar .icon-btn { border:1px solid #444; color:#bbb; padding:7px 8px; font-size:12px; }
 
   /* ===== 游戏主界面布局（手机默认上下排列） ===== */
   #screen-game { gap: 8px; }
@@ -120,7 +120,9 @@
     .left-panel { flex: 1; min-width: 0; }
     .right-panel { width: 400px; flex-shrink: 0; justify-content: center; padding: 12px; background: #141a30; border-radius: 14px; }
 
-    .share-bar { margin-bottom: 10px; padding: 10px 14px; }
+    .share-bar { margin-bottom: 10px; padding: 10px 14px; gap: 8px; }
+    .share-bar .room-code { font-size: 18px; letter-spacing: 2px; }
+    .share-bar button { padding: 7px 10px; font-size: 12px; }
     .players { flex: 0 0 auto; max-height: 45vh; min-height: 60px; padding: 6px 14px; }
     .log { flex: 1 1 0; height: auto; min-height: 120px; padding: 10px 12px; }
 
@@ -197,9 +199,9 @@
 
   <!-- 默认区块：创建/加入房间 -->
   <div id="normal-entry-area">
-    <input id="in-room" placeholder="房间号（留空则自动生成6位代码）" autocapitalize="off" style="text-transform:uppercase;">
-    <input id="in-pass" placeholder="房间密码" type="password">
-    <input id="in-name" placeholder="你的昵称 / ID" autocapitalize="off">
+    <input id="in-room" placeholder="房间号（最多6位字符，留空会随机生成）" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="6">
+    <input id="in-pass" placeholder="房间密码（只存大写字母/数字，小写自动转换大写）" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <input id="in-name" placeholder="你的昵称 / ID（自由填写）" autocapitalize="off">
     <button class="login-btn" onclick="joinRoom()">进入房间</button>
     <button class="login-btn secondary" onclick="toggleCodeEntry()">🔑 用代码进入房间</button>
     <div class="hint">房间不存在会自动创建。密码用于防止陌生人加入。</div>
@@ -208,7 +210,7 @@
   <!-- 代码进入区块 -->
   <div id="code-entry-area">
     <div class="code-entry-row">
-      <input id="in-code-room" placeholder="房间代码（6位大写字母/数字）" autocapitalize="off" style="text-transform:uppercase;">
+      <input id="in-code-room" placeholder="房间代码（6位大写字母/数字）" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="6">
     </div>
     <div class="code-entry-row">
       <input id="in-code-name" placeholder="局内昵称" autocapitalize="off">
@@ -229,6 +231,7 @@
       <span class="room-code" id="share-room-code"></span>
       <button onclick="copyRoomCode()">复制代码</button>
       <button onclick="copyShareLink()">分享链接</button>
+      <button class="icon-btn" onclick="toggleFullscreen()" id="btn-fullscreen" title="全屏/退出全屏">⛶</button>
       <button class="icon-btn" onclick="openGallery()" title="规则">ⓘ</button>
       <button class="icon-btn" onclick="newGame()" title="重开">🔄</button>
     </div>
@@ -341,6 +344,16 @@ function generateRoomCode() {
   return code;
 }
 
+// 清洗房间代码：只保留大写字母和数字，最多6位
+function sanitizeRoomCode(str) {
+  return String(str || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+}
+
+// 清洗密码：只保留大写字母和数字，不限长度
+function sanitizePassword(str) {
+  return String(str || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 function preloadAllImages() {
   Object.values(IMG).forEach(src => { const img = new Image(); img.src = src; });
   GALLERY_IMAGES.forEach(src => { const img = new Image(); img.src = src; });
@@ -368,6 +381,52 @@ let swapRequiredCount = 2;
 async function touchRoom() {
   await supabase.from('rooms').update({ updated_at: new Date().toISOString() }).eq('id', roomId);
 }
+
+// ====== 输入框实时过滤 ======
+function bindInputSanitizers(){
+  const roomInputs = [$("in-room"), $("in-code-room")];
+  roomInputs.forEach(inp => {
+    if(!inp) return;
+    inp.addEventListener("input", () => {
+      const clean = sanitizeRoomCode(inp.value);
+      if(inp.value !== clean) inp.value = clean;
+    });
+  });
+
+  const passInput = $("in-pass");
+  if(passInput){
+    passInput.addEventListener("input", () => {
+      const clean = sanitizePassword(passInput.value);
+      if(passInput.value !== clean) passInput.value = clean;
+    });
+  }
+}
+bindInputSanitizers();
+
+// ====== 全屏切换逻辑 ======
+window.toggleFullscreen = function(){
+  const doc = document;
+  const el = doc.documentElement;
+  if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+    if (el.requestFullscreen) el.requestFullscreen();
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if (el.webkitEnterFullscreen) el.webkitEnterFullscreen();
+  } else {
+    if (doc.exitFullscreen) doc.exitFullscreen();
+    else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+  }
+};
+
+function updateFullscreenBtn(){
+  const btn = $("btn-fullscreen");
+  if(!btn) return;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btn.textContent = isFs ? "⤢" : "⛶";
+  btn.title = isFs ? "退出全屏" : "进入全屏";
+}
+
+document.addEventListener("fullscreenchange", updateFullscreenBtn);
+document.addEventListener("webkitfullscreenchange", updateFullscreenBtn);
 
 // ====== 4. 相册逻辑 ======
 window.openGallery = function(){
@@ -562,9 +621,10 @@ window.toggleCodeEntry = function(){
 };
 
 window.joinByCode = async function(){
-  let code = $("in-code-room").value.trim().toUpperCase();
+  let code = sanitizeRoomCode($("in-code-room").value);
   const name = $("in-code-name").value.trim();
   if(!code || !name) return status("房间代码和昵称都要填", "error");
+  if(code.length !== 6) return status("房间代码必须是6位大写字母/数字", "error");
 
   status("正在查找房间...");
   const { data: room, error } = await supabase.from('rooms').select('*').eq('id', code).maybeSingle();
@@ -583,19 +643,22 @@ window.joinByCode = async function(){
 };
 
 window.joinRoom = async function(){
-  let rid = $("in-room").value.trim().toUpperCase();
-  const pass = $("in-pass").value.trim();
+  let rid = sanitizeRoomCode($("in-room").value);
+  const pass = sanitizePassword($("in-pass").value);
   const name = $("in-name").value.trim();
-  if(!rid) {
-    rid = generateRoomCode();
+
+  if(rid && rid.length !== 6){
+    return status("房间号必须是6位大写字母/数字（留空则自动生成）", "error");
   }
+  if(!rid) rid = generateRoomCode();
   if(!pass || !name) return status("密码、昵称都要填", "error");
+
   await doJoinRoom(rid, pass, name);
 };
 
 async function doJoinRoom(rid, pass, name){
-  roomId = rid;
-  myPass = pass;
+  roomId = sanitizeRoomCode(rid);
+  myPass = sanitizePassword(pass);
   myId = name;
 
   let { data: room, error } = await supabase.from('rooms').select('*').eq('id', roomId).maybeSingle();
@@ -650,6 +713,7 @@ async function doJoinRoom(rid, pass, name){
   $("screen-game").classList.add("active");
   $("share-room-code").textContent = roomId;
   $("share-bar").style.display = "flex";
+  updateFullscreenBtn();
   subscribeRealtime();
   return true;
 }
@@ -674,11 +738,11 @@ window.copyShareLink = function(){
 
 function checkUrlRoom(){
   const params = new URLSearchParams(window.location.search);
-  const rid = params.get('room');
+  const rid = sanitizeRoomCode(params.get('room') || "");
   if(rid){
     $("normal-entry-area").classList.add("hidden");
     $("code-entry-area").classList.add("active");
-    $("in-code-room").value = rid.toUpperCase();
+    $("in-code-room").value = rid;
     $("in-code-name").focus();
   }
 }
