@@ -2,200 +2,113 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coup 线下发牌器</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height:100%; }
-  body { margin:0; font-family: -apple-system, "PingFang SC", sans-serif;
-         background:#1a1a2e; color:#eee; display:flex; flex-direction:column; overflow:hidden; }
-
-  .screen { display:none; padding:16px; width:100%; max-width:900px; margin:0 auto; flex:1; min-height:0; }
-  .screen.active { display:flex; flex-direction:column; }
-
-  /* 顶部栏 */
-  .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-shrink:0; }
-  .header h1 { font-size:20px; margin:0; }
-  .header-right { display:flex; gap:8px; }
-  .icon-btn { background:transparent; border:1px solid #444; color:#888; 
-              padding:6px 10px; font-size:14px; border-radius:6px; cursor:pointer;
-              display:flex; align-items:center; justify-content:center; }
-  .icon-btn:active { background:#333; color:#fff; }
-
-  /* 登录页 */
-  input { width:100%; padding:12px; font-size:16px; border-radius:8px;
-          border:1px solid #444; background:#16213e; color:#eee; margin-bottom:12px; }
-  .login-btn { width:100%; padding:14px; font-size:16px; border-radius:8px;
-               border:none; background:#e94560; color:#fff; font-weight:600;
-               margin-bottom:10px; cursor:pointer; }
-  .login-btn.secondary { background:#3a3a5a; }
-  #status { text-align:center; font-size:13px; color:#888; margin-top:12px; min-height:20px; }
-  #status.error { color:#e94560; font-weight:600; }
-  #status.success { color:#4ade80; }
-
-  /* 默认（创建/加入房间）区块 */
-  #normal-entry-area { display:block; }
-  #normal-entry-area.hidden { display:none; }
-
-  /* 代码进入区块 */
-  #code-entry-area { display:none; margin-top:0; }
-  #code-entry-area.active { display:block; }
-  .code-entry-row { display:flex; gap:8px; margin-bottom:10px; }
-  .code-entry-row input { margin-bottom:0; flex:1; }
-  .code-entry-actions { display:flex; gap:8px; }
-  .code-entry-actions button { flex:1; padding:12px; font-size:15px; font-weight:600;
-    border-radius:8px; border:none; cursor:pointer; }
-  #btn-code-join { background:#e94560; color:#fff; }
-  #btn-code-cancel { background:#444; color:#fff; }
-
-  /* 顶部分享与工具栏 */
-  .share-bar { background:#16213e; border-radius:10px; padding:8px 10px; margin-bottom:8px;
-    display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:nowrap; }
-  .share-bar .room-code { font-family: monospace; font-size:16px; font-weight:700; color:#4ade80;
-    letter-spacing:1.5px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .share-bar button { background:#0f3460; color:#fff; border:none; padding:7px 8px;
-    font-size:12px; border-radius:6px; cursor:pointer; flex-shrink:0; white-space:nowrap; }
-  .share-bar button:active { background:#1a4a7a; }
-  .share-bar .icon-btn { border:1px solid #444; color:#bbb; padding:7px 8px; font-size:12px; }
-
-  /* ===== 游戏主界面布局（手机默认上下排列） ===== */
-  #screen-game { gap: 8px; }
-  
-  .left-panel { display:flex; flex-direction:column; gap:8px; flex: 1; min-height: 0; }
-  .right-panel { display:flex; flex-direction:column; gap:8px; flex-shrink: 0; }
-
-  .players { background:#16213e; border-radius:10px; padding:8px 12px; flex: 1; overflow-y:auto; min-height: 80px; }
-  .player-row { display:flex; justify-content:space-between; align-items:center; 
-                padding:8px 0; font-size:14px; border-bottom:1px solid #222; gap:6px; }
-  .player-row:last-child { border:none; }
-  .player-row.me { color:#e94560; font-weight:600; }
-  .badge { font-size:12px; color:#888; }
-  .coins { font-size:13px; color:#f6c343; font-weight:600; white-space:nowrap; }
-  .coin-btn { background:transparent; border:1px solid #f6c343; color:#f6c343; font-size:13px;
-              padding:2px 6px; border-radius:6px; cursor:pointer; flex-shrink:0; line-height:1.2; }
-  .coin-btn:active { background:#f6c343; color:#000; }
-  .kick-btn { background:transparent; color:#e94560; border:none; font-size:16px; 
-              cursor:pointer; padding:0 4px; line-height:1; }
-  
-  .hint { font-size:12px; color:#888; text-align:center; flex-shrink:0; margin-bottom:4px; }
-
-  .cards-area { display:flex; gap:10px; flex: 1; min-height: 0; align-items:center; justify-content:center; margin-bottom:8px; flex-shrink: 0; }
-  .card-column { flex:1; display:flex; flex-direction:column; gap:8px; min-width:0; max-width:240px; }
-  
-  .card { position:relative; width:100%; aspect-ratio: 3 / 4; border-radius:12px;
-          overflow:hidden; background:#0f3460; display:flex; align-items:center;
-          justify-content:center; transition:.15s; user-select:none; }
-  .card img { width:100%; height:100%; object-fit:cover; display:block; }
-  .card.back { background:linear-gradient(135deg,#16213e,#0f3460); }
-  .card.back::after { content:"🎭"; font-size:40px; opacity:.3; position:absolute; }
-  .card.dead { filter:grayscale(1) brightness(.4); }
-  .card.dead::after { content:"已销毁"; position:absolute; color:#fff; font-weight:700;
-                      font-size:16px; background:rgba(0,0,0,.6); padding:4px 10px;
-                      border-radius:6px; }
-  .eye { position:absolute; right:6px; top:6px; font-size:20px; cursor:pointer;
-         opacity:.85; user-select:none; touch-action:none; z-index:2;
-         background:rgba(0,0,0,.35); border-radius:50%; width:32px; height:32px;
-         display:flex; align-items:center; justify-content:center; }
-  .eye:active { opacity:1; transform:scale(1.1); }
-
-  .btn-row { display:flex; gap:8px; flex-shrink:0; }
-  .btn-row button { flex:1; margin-bottom:0; padding:12px 4px; font-size:14px; 
-                    border-radius:8px; border:none; font-weight:600; cursor:pointer; color:#fff; }
-  .btn-row button:disabled { opacity:.35; cursor:not-allowed; }
-  .btn-replace { background:#0f3460; }
-  .btn-destroy { background:#7a1f2b; }
-
-  .btn-swap { width:100%; padding:14px; font-size:16px; font-weight:700;
-              background:#533483; color:#fff; border:none; border-radius:8px;
-              margin-bottom:8px; cursor:pointer; flex-shrink:0; }
-  .btn-swap:active { background:#3d2561; }
-
-  .log { font-size:12px; color:#888; flex-shrink:0; height: 100px; overflow-y:auto;
-         background:#0d0d1a; border-radius:8px; padding:8px; }
-  .log div { margin-bottom: 4px; line-height: 1.4; }
-
-  /* 电脑端布局 */
-  @media (min-width: 768px) {
-    #screen-game { flex-direction: row; gap: 24px; align-items: stretch; max-width: 1100px; padding: 20px 24px; }
-    .left-panel { flex: 1; min-width: 0; }
-    .right-panel { width: 400px; flex-shrink: 0; justify-content: center; padding: 12px; background: #141a30; border-radius: 14px; }
-
-    .share-bar { margin-bottom: 10px; padding: 10px 14px; gap: 8px; }
-    .share-bar .room-code { font-size: 18px; letter-spacing: 2px; }
-    .share-bar button { padding: 7px 10px; font-size: 12px; }
-    .players { flex: 0 0 auto; max-height: 45vh; min-height: 60px; padding: 6px 14px; }
-    .log { flex: 1 1 0; height: auto; min-height: 120px; padding: 10px 12px; }
-
-    .right-panel .hint { margin-bottom: 8px; }
-    .cards-area { flex: initial; height: 240px; gap: 14px; margin-bottom: 10px; }
-    .card-column { max-width: 150px; }
-    .btn-row button { padding: 10px 4px; font-size: 13px; }
-    .btn-swap { margin-bottom: 0; padding: 12px; font-size: 15px; }
-  }
-
-  .modal { display: none; position: fixed; inset: 0; z-index: 100;
-           background: rgba(0,0,0,0.92); flex-direction: column;
-           align-items: center; justify-content: center; }
-  .modal.active { display: flex; }
-  
-  .gallery-img-container { flex: 1; width: 100%; max-width: 100vw; max-height: calc(100vh - 80px);
-    display: flex; align-items: center; justify-content: center; padding: 10px; }
-  #gallery-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
-  .gallery-controls { height: 60px; display: flex; align-items: center; justify-content: space-between;
-    width: 100%; max-width: 520px; padding: 0 20px; flex-shrink: 0; }
-  .gallery-btn { background: transparent; border: none; color: #fff; font-size: 28px;
-    cursor: pointer; opacity: 0.7; padding: 10px; user-select: none;
-    width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; }
-  .gallery-btn:active { opacity: 1; }
-  .gallery-btn:disabled { opacity: 0.15; cursor: not-allowed; }
-  .gallery-close { position: absolute; top: 10px; right: 16px; font-size: 32px; color: #888;
-    cursor: pointer; z-index: 101; padding: 8px; line-height: 1; }
-  .gallery-close:active { color: #fff; }
-  .gallery-indicator { color: #888; font-size: 14px; user-select: none; }
-
-  #swap-modal { padding: 16px; }
-  .swap-header { font-size: 18px; font-weight: bold; margin-bottom: 16px; text-align: center; flex-shrink: 0;}
-  .swap-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 520px; flex: 1; min-height: 0;}
-  .swap-row { display: flex; gap: 12px; flex: 1; min-height: 0; align-items: center; justify-content: center; }
-  .swap-row-title { font-size: 13px; color: #aaa; text-align: center; margin-bottom: 4px; flex-shrink: 0;}
-  .swap-card-container { flex: 1; display: flex; flex-direction: column; min-width: 0; max-width: 160px; }
-  
-  .swap-card { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px;
-               overflow: hidden; background: #16213e; border: 3px solid transparent; cursor: pointer; }
-  .swap-card img { width: 100%; height: 100%; object-fit: cover; }
-  .swap-card.selected { border-color: #4ade80; box-shadow: 0 0 12px rgba(74, 222, 128, 0.4); }
-  .swap-card.selected::after { content: "✔"; position: absolute; top: 4px; right: 4px;
-                                background: #4ade80; color: #000; border-radius: 50%;
-                                width: 24px; height: 24px; display: flex; align-items: center;
-                                justify-content: center; font-size: 16px; font-weight: bold; }
-                                
-  .swap-actions { width: 100%; max-width: 520px; display: flex; gap: 10px; margin-top: 20px; flex-shrink: 0; }
-  .swap-actions button { flex: 1; padding: 14px; font-size: 16px; font-weight: bold;
-                         border-radius: 8px; border: none; cursor: pointer; }
-  #btn-swap-confirm { background: #4ade80; color: #000; }
-  #btn-swap-confirm:disabled { background: #333; color: #666; cursor: not-allowed; }
-  #btn-swap-cancel { background: #444; color: #fff; }
-
-  /* 游戏币选择弹窗 */
-  #coin-modal { padding: 16px; }
-  .coin-header { font-size: 18px; font-weight: bold; margin-bottom: 6px; text-align: center; }
-  .coin-sub { font-size: 13px; color: #aaa; margin-bottom: 16px; text-align: center; }
-  .coin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 420px; }
-  .coin-option { padding: 16px 8px; font-size: 17px; font-weight: 700; border-radius: 10px;
-                 border: none; cursor: pointer; background: #16213e; color: #f6c343; }
-  .coin-option.minus { color: #e94560; }
-  .coin-option:active { background: #0f3460; }
-  .coin-option:disabled { opacity: 0.3; cursor: not-allowed; }
-  .coin-actions { width: 100%; max-width: 420px; margin-top: 16px; }
-  .coin-actions button { width: 100%; padding: 12px; font-size: 15px; font-weight: 600;
-                         border-radius: 8px; border: none; cursor: pointer; background: #444; color: #fff; }
+:root{color-scheme:dark;--bg:#15101d;--panel:#221a2f;--line:#3b2f4d;--ink:#f1e9da;--mute:#a497b3;--gold:#dcae52;--red:#b93650;--green:#63c795;--violet:#5b3f8c;--serif:"Noto Serif SC","Songti SC",STSong,serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);overflow:hidden;background:radial-gradient(120% 80% at 50% 100%,#3a2450,var(--bg) 70%) var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:42px;padding:8px 14px;background:#3a2e50;font-weight:600;touch-action:manipulation}
+button:active{filter:brightness(1.3)} button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,.room-code,.swap-header,.coin-header{font-family:var(--serif)}
+.screen{display:none;height:100vh;height:100dvh;width:100%;max-width:1180px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.screen.active{display:flex;flex-direction:column}
+#screen-login{max-width:460px;overflow-y:auto}
+#screen-login>:first-child{margin-top:auto} #screen-login>:last-child{margin-bottom:auto}
+h1{font-size:clamp(30px,8vw,40px);text-align:center;color:var(--gold);letter-spacing:.06em;margin-bottom:24px;flex-shrink:0}
+input{width:100%;font-size:16px;padding:13px 14px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.login-btn{width:100%;min-height:50px;margin-bottom:10px}
+.login-btn,#btn-code-join{background:var(--red)} .login-btn.secondary{background:#3a2e50}
+#code-entry-area,#normal-entry-area.hidden{display:none} #code-entry-area.active{display:block}
+.code-entry-actions,.swap-actions{display:flex;gap:10px} .code-entry-actions button,.swap-actions button{flex:1}
+.hint{font-size:12px;color:var(--mute);text-align:center}
+#status{text-align:center;color:var(--mute);min-height:24px;margin-top:10px}
+#status.error{color:#ff7b8f} #status.success{color:var(--green)}
+#screen-game{gap:10px}
+.left-panel{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.right-panel{display:flex;flex-direction:column;gap:8px;flex-shrink:0;--cw:min(42vw,21vh,210px)}
+.share-bar{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.room-code{flex:1;min-width:0;font-size:20px;letter-spacing:.12em;color:var(--gold);overflow:hidden;text-overflow:ellipsis}
+.share-bar button{font-size:13px;padding:6px 10px;white-space:nowrap}
+.players{flex:1;min-height:60px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:6px;align-content:start}
+.player-row{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.player-row.me{border-color:var(--gold)} .player-row.out{opacity:.45}
+.pname{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pname small{display:block;font-size:11px;color:var(--mute)}
+.pips{display:flex;gap:3px} .pips i{width:11px;height:16px;border-radius:3px;border:1px solid var(--gold)} .pips i.on{background:var(--gold)}
+.coin-btn{background:#3b2e24;color:var(--gold);min-width:68px;font-variant-numeric:tabular-nums}
+.kick-btn{background:none;color:var(--mute);padding:4px;min-width:32px}
+.log{flex-shrink:0;height:clamp(52px,12vh,110px);overflow-y:auto;font-size:12px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px}
+.log div:last-child{color:var(--ink)}
+.cards-area{display:flex;justify-content:center;gap:14px}
+.card-column{width:var(--cw);display:flex;flex-direction:column;gap:8px}
+.card{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold);background:var(--violet);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;box-shadow:0 10px 24px #0008;transition:transform .15s}
+.card:active{transform:translateY(-6px)}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.card.back{background:repeating-linear-gradient(45deg,#0000 0 9px,#dcae5222 9px 10px),repeating-linear-gradient(-45deg,#0000 0 9px,#dcae5222 9px 10px),#3b2560}
+.card.back::after{content:"政";font:700 calc(var(--cw)*.28) var(--serif);color:var(--gold);width:52%;aspect-ratio:1;border:1px solid var(--gold);border-radius:50%;background:#2a1a46;display:flex;align-items:center;justify-content:center}
+.card.dead{filter:grayscale(1) brightness(.55);cursor:default;transform:rotate(-4deg)}
+.card.dead::after{content:"已销毁";font-size:15px;width:auto;aspect-ratio:auto;border-radius:6px;padding:4px 10px}
+.eye{position:absolute;right:6px;top:6px;z-index:2;background:#0008;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.cap{position:absolute;bottom:0;left:0;right:0;background:#100b18e6;text-align:center;padding:6px 4px;font-size:11px;line-height:1.35}
+.cap b{display:block;font:700 17px var(--serif);color:var(--gold)}
+.btn-row{display:flex;gap:6px} .btn-row button{flex:1;padding:6px 2px;font-size:14px}
+.btn-destroy{background:#6e2233} .btn-swap{width:100%;background:var(--violet);min-height:46px}
+.modal{display:none;position:fixed;inset:0;z-index:100;background:#0d0913f2;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.modal.active{display:flex}
+.gallery-img-container{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+#gallery-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.gallery-controls{display:flex;align-items:center;gap:32px;margin-top:10px}
+.gallery-close{position:absolute;top:max(8px,env(safe-area-inset-top));right:12px;font-size:28px;padding:8px;cursor:pointer;z-index:2}
+.swap-header,.coin-header{font-size:20px;margin-bottom:10px;text-align:center}
+.swap-grid{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:520px;text-align:center;color:var(--mute)}
+.swap-row{display:flex;justify-content:center;gap:12px;margin:6px 0 12px}
+.swap-card-container{width:min(40vw,22vh,170px)}
+.swap-card{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:3px solid #0000;cursor:pointer;transition:transform .15s}
+.swap-card img{width:100%;height:100%;object-fit:cover}
+.swap-card.selected{border-color:var(--green);transform:translateY(-4px)}
+.swap-card.selected::after{content:"✔";position:absolute;top:4px;right:6px;background:var(--green);color:#000;border-radius:50%;padding:0 6px}
+.swap-actions,.coin-actions{width:100%;max-width:420px;margin-top:12px} .coin-actions button{width:100%}
+#btn-swap-confirm{background:var(--green);color:#08130d}
+.coin-sub{color:var(--mute);margin-bottom:14px}
+.coin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:420px}
+.coin-option{min-height:60px;font-size:20px;color:var(--gold)} .coin-option.minus{color:#ff7b8f}
+dialog{margin:auto;width:min(90vw,360px);padding:20px;border:1px solid var(--gold);border-radius:16px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000a} dialog p{margin-bottom:18px} dialog form{display:flex;gap:10px} dialog button{flex:1} dialog [value=ok]{background:var(--red)}
+#toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:200;width:max-content;max-width:90vw;background:var(--ink);color:#1c1426;padding:10px 16px;border-radius:10px;font-weight:600;word-break:break-all;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+@media(min-width:600px) and (min-height:800px){body{font-size:17px}.right-panel{--cw:min(32vw,24vh,250px)}}
+@media(orientation:landscape) and (min-width:600px){
+ #screen-game{flex-direction:row;gap:20px}
+ .right-panel{width:46%;max-width:520px;justify-content:center;--cw:min(20vw,48vh,240px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .right-panel{--cw:min(20vw,42vh);gap:5px}.right-panel .hint{display:none}.log{height:56px}
+ .btn-row button,.btn-swap,.share-bar button{min-height:34px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.share-bar{flex-wrap:wrap}
+.share-bar .room-code{flex:1 0 100%;text-align:center;font-size:clamp(24px,8vw,32px);letter-spacing:.24em;text-indent:.24em;padding:4px 0;border:1px dashed var(--line);border-radius:10px;cursor:pointer;user-select:all}
+.share-bar button{flex:1 1 auto;padding:6px 8px}
+.players{flex:0 1 auto}
+.log{flex:1 1 0;height:auto;min-height:44px}
+.card{cursor:default;touch-action:auto}
+.card:active{transform:none}
+.card.dead{transform:rotate(-4deg)}
+.eye{width:44px;height:44px;font-size:22px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.eye:active{background:var(--gold)}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 <body>
 
 <!-- 登录页 -->
 <div id="screen-login" class="screen active">
-  <h1 style="text-align:center; margin-top:20px;">🎭 Coup 发牌器</h1>
+  <h1 >政变 Coup</h1>
+  <button class="login-btn" id="btn-resume" hidden></button>
 
   <!-- 默认区块：创建/加入房间 -->
   <div id="normal-entry-area">
@@ -228,30 +141,30 @@
 <div id="screen-game" class="screen">
   <div class="left-panel">
     <div class="share-bar" id="share-bar" style="display:none;">
-      <span class="room-code" id="share-room-code"></span>
+      <span class="room-code" id="share-room-code" title="点击复制房间代码" onclick="copyRoomCode()"></span>
       <button onclick="copyRoomCode()">复制代码</button>
       <button onclick="copyShareLink()">分享链接</button>
       <button class="icon-btn" onclick="toggleFullscreen()" id="btn-fullscreen" title="全屏/退出全屏">⛶</button>
-      <button class="icon-btn" onclick="openGallery()" title="规则">ⓘ</button>
-      <button class="icon-btn" onclick="newGame()" title="重开">🔄</button>
+      <button class="icon-btn" onclick="openGallery()" title="规则">规则</button>
+      <button class="icon-btn" onclick="newGame()" title="重开">重开</button>
     </div>
     <div class="players" id="players-list"></div>
     <div class="log" id="log"></div>
   </div>
 
   <div class="right-panel">
-    <div class="hint">按住 👁 查看自己的牌，松开隐藏</div>
+    <div class="hint">按住 👁 查看，松手即盖回</div>
 
     <div class="cards-area">
       <div class="card-column">
-        <div class="card back" id="card0"><span class="eye" data-i="0">👁</span></div>
+        <div class="card back" id="card0"><span class="eye" data-i="0" tabindex="0" role="button" aria-label="按住查看第1张牌">👁</span></div>
         <div class="btn-row">
           <button class="btn-replace" id="replace0" onclick="replaceCard(0)">替换</button>
           <button class="btn-destroy" id="destroy0" onclick="destroyCard(0)">销毁</button>
         </div>
       </div>
       <div class="card-column">
-        <div class="card back" id="card1"><span class="eye" data-i="1">👁</span></div>
+        <div class="card back" id="card1"><span class="eye" data-i="1" tabindex="0" role="button" aria-label="按住查看第2张牌">👁</span></div>
         <div class="btn-row">
           <button class="btn-replace" id="replace1" onclick="replaceCard(1)">替换</button>
           <button class="btn-destroy" id="destroy1" onclick="destroyCard(1)">销毁</button>
@@ -259,7 +172,7 @@
       </div>
     </div>
 
-    <button class="btn-swap" onclick="startSwap()">🔄 换卡 (Ambassador)</button>
+    <button class="btn-swap" onclick="startSwap()">大使换牌</button>
   </div>
 </div>
 
@@ -310,6 +223,9 @@
     <button onclick="closeCoinModal()">取消</button>
   </div>
 </div>
+
+<dialog id="ask"><p></p><form method="dialog"><button value="no">取消</button><button value="ok">确定</button></form></dialog>
+<div id="toast" role="status"></div>
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
@@ -377,6 +293,19 @@ let galleryIndex = 0;
 let swapSelection = [];
 let swapDrawnRoles = [];
 let swapRequiredCount = 2;
+const START_COINS = 2;
+const ROLE_INFO = { Duke:["公爵","收税拿 3 币 · 阻止外援"], Assassin:["刺客","付 3 币刺杀"], Captain:["队长","偷 2 币 · 阻止偷窃"], Ambassador:["大使","换牌 · 阻止偷窃"], Contessa:["女伯爵","阻止刺杀"] };
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let toastTimer;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.className="show"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",2600); }
+function ask(msg, onlyOk){
+  const d=$("ask"); if(d.open) return Promise.resolve(false);
+  d.querySelector("p").textContent=msg; d.querySelector("[value=no]").hidden=!!onlyOk;
+  d.returnValue=""; d.showModal();
+  return new Promise(r=>d.addEventListener("close",()=>r(d.returnValue==="ok"),{once:true}));
+}
+const store = { get(){ try{return JSON.parse(localStorage.getItem("coup-last"))}catch{return null} },
+  set(v){ try{ v?localStorage.setItem("coup-last",JSON.stringify(v)):localStorage.removeItem("coup-last") }catch{} } };
 
 async function touchRoom() {
   await supabase.from('rooms').update({ updated_at: new Date().toISOString() }).eq('id', roomId);
@@ -453,17 +382,17 @@ document.addEventListener('keydown', (e) => {
 window.startSwap = async function(){
   const me = currentMe;
   if(!me) return;
-  if(!confirm("请确保没人质疑成功，是否继续？")) return;
+  if(!await ask("请确保没人质疑成功，是否继续？")) return;
 
   const { data: room } = await supabase.from('rooms').select('*').eq('id', roomId).single();
   const deck = room.deck || [];
-  if(deck.length < 2) return alert("牌库不足两张牌，无法换卡");
+  if(deck.length < 2) return toast("牌库不足两张牌，无法换卡");
 
   const aliveOwnCards = [];
   me.cards.forEach((c, i) => { if(!me.revealed[i]) aliveOwnCards.push({ role: c, idx: i }); });
   
   swapRequiredCount = aliveOwnCards.length;
-  if(swapRequiredCount === 0) return alert("你已经没有存活的身份牌了。");
+  if(swapRequiredCount === 0) return toast("你已经没有存活的身份牌了。");
 
   swapDrawnRoles = deck.slice(0, 2);
   swapSelection = [];
@@ -507,7 +436,7 @@ window.toggleSwapSelect = function(type, idx, role){
     swapSelection.splice(existingIndex, 1);
   } else {
     if(swapSelection.length >= swapRequiredCount){
-      return alert(`最多只能选择 ${swapRequiredCount} 张牌，请先取消其中一张已选取的牌。`);
+      return toast(`最多只能选择 ${swapRequiredCount} 张牌，请先取消其中一张已选取的牌。`);
     }
     swapSelection.push({ type, idx, role });
   }
@@ -550,7 +479,12 @@ window.confirmSwap = async function(){
   });
 
   const { data: room } = await supabase.from('rooms').select('*').eq('id', roomId).single();
-  const currentDeckRemaining = room.deck.slice(2);
+  const currentDeckRemaining = [...room.deck];
+  for (const r of swapDrawnRoles) {
+    const k = currentDeckRemaining.indexOf(r);
+    if (k === -1) { closeSwapModal(); return toast("牌库已变化，请重新换牌"); }
+    currentDeckRemaining.splice(k, 1);
+  }
   const newDeck = shuffle([...currentDeckRemaining, ...poolToShuffle]);
 
   await supabase.from('players').update({ cards: currentCards }).eq('id', currentMe.id);
@@ -591,7 +525,7 @@ window.applyCoins = async function(delta){
   const oldCoins = p.coins ?? 0;
   const newCoins = oldCoins + delta;
   if(newCoins < 0){
-    alert("游戏币不能为负数！");
+    toast("游戏币不能为负数！");
     return;
   }
   await supabase.from('players').update({ coins: newCoins }).eq('id', p.id);
@@ -683,7 +617,7 @@ async function doJoinRoom(rid, pass, name){
     });
     if(roomErr){ status("创建房间失败：" + roomErr.message, "error"); return false; }
     const { error: playerErr } = await supabase.from('players').insert({
-      room_id: roomId, name: myId, cards: p0cards, revealed:[false,false], alive:true, coins: 0
+      room_id: roomId, name: myId, cards: p0cards, revealed:[false,false], alive:true, coins: START_COINS
     });
     if(playerErr){ status("创建玩家失败：" + playerErr.message, "error"); return false; }
   } else {
@@ -696,7 +630,7 @@ async function doJoinRoom(rid, pass, name){
       const newCards = deck.slice(0,2);
       const restDeck = deck.slice(2);
       const { error: joinErr } = await supabase.from('players').insert({
-        room_id: roomId, name: myId, cards: newCards, revealed:[false,false], alive:true, coins: 0
+        room_id: roomId, name: myId, cards: newCards, revealed:[false,false], alive:true, coins: START_COINS
       });
       if(joinErr){ status("加入失败：" + joinErr.message, "error"); return false; }
       await supabase.from('rooms').update({
@@ -714,13 +648,14 @@ async function doJoinRoom(rid, pass, name){
   $("share-room-code").textContent = roomId;
   $("share-bar").style.display = "flex";
   updateFullscreenBtn();
+  store.set({ room: roomId, name: myId });
   subscribeRealtime();
   return true;
 }
 
 window.copyRoomCode = function(){
   navigator.clipboard.writeText(roomId).then(() => {
-    alert("房间代码已复制：" + roomId);
+    toast("房间代码已复制：" + roomId);
   }).catch(() => {
     prompt("复制房间代码：", roomId);
   });
@@ -730,7 +665,7 @@ window.copyShareLink = function(){
   const base = window.location.href.split('?')[0].split('#')[0];
   const url = `${base}?room=${encodeURIComponent(roomId)}`;
   navigator.clipboard.writeText(url).then(() => {
-    alert("分享链接已复制，朋友点击即可自动加入：\n" + url);
+    toast("分享链接已复制，朋友点击即可自动加入：\n" + url);
   }).catch(() => {
     prompt("分享链接：", url);
   });
@@ -762,7 +697,7 @@ function subscribeRealtime(){
 async function refreshAll(){
   const { data: room } = await supabase.from('rooms').select('*').eq('id', roomId).single();
   if(!room){
-    alert("房间已关闭或超时清理。");
+    store.set(null); await ask("房间已关闭或超时清理。", true);
     location.reload();
     return;
   }
@@ -771,7 +706,7 @@ async function refreshAll(){
   
   const me = (players || []).find(p => p.name === myId);
   if(!me){
-    alert("你已被移出房间。");
+    store.set(null); await ask("你已被移出房间。", true);
     location.reload();
     return;
   }
@@ -785,25 +720,23 @@ async function refreshAll(){
 
 // ====== 9. 渲染玩家列表 ======
 function renderPlayers(players){
-  const el = $("players-list");
-  el.innerHTML = "";
-  players.forEach(p => {
-    const aliveCards = p.revealed ? p.revealed.filter(r => !r).length : 0;
-    const coins = p.coins ?? 0;
-    const div = document.createElement("div");
-    div.className = "player-row" + (p.name === myId ? " me" : "");
-    div.innerHTML = `
-      <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-        ${p.name}${p.name === myId ? " (我)" : ""}
-        <span class="badge">${p.alive ? `存活 ${aliveCards} 张牌` : "出局"}</span>
-      </span>
-      <span class="coins">💰 ${coins}</span>
-      <button class="coin-btn" onclick="openCoinModal('${p.name}')" title="调整游戏币">💰</button>
-      ${p.name !== myId ? `<button class="kick-btn" onclick="kickPlayer('${p.name}')" title="移出房间">✖</button>` : ""}
-    `;
-    el.appendChild(div);
-  });
+  $("players-list").innerHTML = players.map(p => {
+    const left = p.revealed ? p.revealed.filter(r => !r).length : 0;
+    const coins = p.coins ?? 0, mine = p.name === myId, n = esc(p.name);
+    const note = !p.alive ? "出局" : coins >= 10 ? "必须发动政变" : coins >= 7 ? "可发动政变" : `剩 ${left} 张牌`;
+    return `<div class="player-row${mine?" me":""}${p.alive?"":" out"}" data-name="${n}">
+      <span class="pname">${n}${mine?"（我）":""}<small>${note}</small></span>
+      <span class="pips" aria-label="剩 ${left} 张">${[0,1].map(k=>`<i class="${k<left?"on":""}"></i>`).join("")}</span>
+      <button class="coin-btn" data-act="coin" aria-label="调整游戏币">💰 ${coins}</button>
+      ${mine?"":'<button class="kick-btn" data-act="kick" aria-label="移出房间">✕</button>'}
+    </div>`;
+  }).join("");
 }
+$("players-list").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const name = b.closest(".player-row").dataset.name;
+  b.dataset.act === "coin" ? openCoinModal(name) : kickPlayer(name);
+});
 
 // ====== 10. 渲染卡片 ======
 function renderMyCards(me){
@@ -813,7 +746,7 @@ function renderMyCards(me){
     const card = me.cards?.[i];
     const dead = me.revealed?.[i];
 
-    el.querySelectorAll("img").forEach(n => n.remove());
+    el.querySelectorAll("img,.cap,.fallback").forEach(n => n.remove());
     el.classList.remove("back", "dead");
     el.style.background = "";
 
@@ -827,9 +760,11 @@ function renderMyCards(me){
         img.remove();
         el.classList.add("back");
         el.insertAdjacentHTML("beforeend",
-          `<span style="position:absolute;color:#fff;font-weight:700">${card}</span>`);
+          `<span class="fallback">${esc(card)}</span>`);
       };
       el.appendChild(img);
+      const [cn, tip] = ROLE_INFO[card] || [card, ""];
+      el.insertAdjacentHTML("beforeend", `<div class="cap"><b>${cn}</b>${tip}</div>`);
     } else {
       el.classList.add("back");
     }
@@ -844,36 +779,36 @@ function renderMyCards(me){
 
 function renderLog(log){
   const el = $("log");
-  el.innerHTML = (log || []).map(l => `<div>${l}</div>`).join("");
+  el.innerHTML = (log || []).map(l => `<div>${esc(l)}</div>`).join("");
   el.scrollTop = el.scrollHeight;
 }
 
 // ====== 11. 按住眼睛 ======
-document.querySelectorAll(".eye").forEach(eye=>{
-  const i = Number(eye.dataset.i);
-  const show = e => { e.preventDefault(); e.stopPropagation();
-    if(!currentMe || currentMe.revealed?.[i]) return;
-    peek[i] = true; renderMyCards(currentMe); };
-  const hide = e => { e.preventDefault(); e.stopPropagation();
-    if(!currentMe) return;
-    peek[i] = false; renderMyCards(currentMe); };
-  eye.addEventListener("mousedown", show);
-  eye.addEventListener("mouseup", hide);
-  eye.addEventListener("mouseleave", hide);
-  eye.addEventListener("touchstart", show, {passive:false});
-  eye.addEventListener("touchend", hide, {passive:false});
-  eye.addEventListener("touchcancel", hide, {passive:false});
+function setPeek(i, on){
+  if(!currentMe || (on && currentMe.revealed?.[i]) || peek[i] === on) return;
+  peek[i] = on; renderMyCards(currentMe);
+}
+document.querySelectorAll(".eye").forEach(el=>{
+  const i = Number(el.dataset.i), hide = () => setPeek(i, false);
+  el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); setPeek(i, true); });
+  ["pointerup","pointercancel","lostpointercapture","blur","keyup"].forEach(t => el.addEventListener(t, hide));
+  el.addEventListener("keydown", e => { if(e.key===" "||e.key==="Enter"){ e.preventDefault(); setPeek(i, true); } });
+  el.addEventListener("contextmenu", e => e.preventDefault());
 });
+// 切到后台时立刻盖牌；回来时重新同步（手机锁屏后实时连接可能断过）
+const hideAll = () => { setPeek(0,false); setPeek(1,false); };
+window.addEventListener("blur", hideAll);
+document.addEventListener("visibilitychange", () => { if(document.hidden) hideAll(); else if(roomId) refreshAll(); });
 
 // ====== 12. 替换 ======
 window.replaceCard = async function(i){
   const me = currentMe;
   if(!me || me.revealed?.[i]) return;
-  if(!confirm(`确定替换第 ${i+1} 张牌？旧牌会洗回牌库，抽一张新的。`)) return;
+  if(!await ask(`确定替换第 ${i+1} 张牌？旧牌会洗回牌库，抽一张新的。`)) return;
 
   const { data: room } = await supabase.from('rooms').select('*').eq('id', roomId).single();
   const deck = room.deck || [];
-  if(deck.length === 0) return alert("牌库空了");
+  if(deck.length === 0) return toast("牌库空了");
 
   const oldCard = me.cards[i];
   const newCard = deck[0];
@@ -882,7 +817,7 @@ window.replaceCard = async function(i){
   newCards[i] = newCard;
 
   await supabase.from('players').update({ cards: newCards }).eq('id', me.id);
-  const newLog = [...(room.log || []), `${myId} 替换了第 ${i+1} 张牌（${oldCard}）`];
+  const newLog = [...(room.log || []), `${myId} 替换了第 ${i+1} 张牌（${ROLE_INFO[oldCard][0]}）`];
   await supabase.from('rooms').update({ deck: newDeck, log: newLog, updated_at: new Date().toISOString() }).eq('id', roomId);
 
   peek[i] = false;
@@ -892,7 +827,7 @@ window.replaceCard = async function(i){
 window.destroyCard = async function(i){
   const me = currentMe;
   if(!me || me.revealed?.[i]) return;
-  if(!confirm(`确定销毁第 ${i+1} 张牌？销毁后不可恢复，其他人不会看到牌面。`)) return;
+  if(!await ask(`确定销毁第 ${i+1} 张牌？销毁后不可恢复，其他人不会看到牌面。`)) return;
 
   const newRevealed = [...(me.revealed || [false,false])];
   newRevealed[i] = true;
@@ -915,19 +850,19 @@ window.destroyCard = async function(i){
 
 // ====== 14. 新开一局 ======
 window.newGame = async function(){
-  if(!confirm("确定新开一局？所有人手牌、销毁状态、游戏币、牌库和日志都会重置。")) return;
+  if(!await ask("确定新开一局？所有人手牌、销毁状态、游戏币、牌库和日志都会重置。")) return;
 
   const deck = shuffle([...ROLES]);
   const { data: players } = await supabase.from('players')
     .select('*').eq('room_id', roomId).order('joined_at');
-  if(!players || players.length === 0) return alert("没有玩家");
+  if(!players || players.length === 0) return toast("没有玩家");
 
   let idx = 0;
   for(const p of players){
     const cards = deck.slice(idx, idx+2);
     idx += 2;
     await supabase.from('players').update({
-      cards: cards, revealed: [false, false], alive: true, coins: 0
+      cards: cards, revealed: [false, false], alive: true, coins: START_COINS
     }).eq('id', p.id);
   }
   const restDeck = deck.slice(idx);
@@ -943,7 +878,7 @@ window.newGame = async function(){
 
 // ====== 15. 踢出玩家 ======
 window.kickPlayer = async function(name){
-  if(!confirm(`确定将 ${name} 移出房间？TA 的牌会被洗回牌库。`)) return;
+  if(!await ask(`确定将 ${name} 移出房间？TA 的牌会被洗回牌库。`)) return;
 
   const { data: player } = await supabase.from('players')
     .select('*').eq('room_id', roomId).eq('name', name).single();
@@ -968,6 +903,36 @@ window.kickPlayer = async function(name){
     updated_at: new Date().toISOString()
   }).eq('id', roomId);
 };
+
+// ====== 16. 交互增强 ======
+let busy = false;   // 防止连点造成重复扣币、重复抽牌
+["joinRoom","joinByCode","startSwap","confirmSwap","applyCoins","replaceCard","destroyCard","newGame","kickPlayer"].forEach(n => {
+  const f = window[n];
+  window[n] = async (...a) => {
+    if(busy) return; busy = true;
+    try { await f(...a); } catch(e) { console.error(e); toast("操作失败，请检查网络后重试"); } finally { busy = false; }
+  };
+});
+const last = store.get();
+if(last?.room && last?.name){
+  const b = $("btn-resume"); b.hidden = false; b.textContent = `回到房间 ${last.room}（${last.name}）`;
+  b.onclick = async () => {
+    const { data } = await supabase.from('players').select('id').eq('room_id', last.room).eq('name', last.name).maybeSingle();
+    if(!data){ store.set(null); b.hidden = true; return status("上一局已结束，请重新进入", "error"); }
+    await doJoinRoom(last.room, "", last.name);
+  };
+}
+$("screen-login").addEventListener("keydown", e => {
+  if(e.key==="Enter" && e.target.tagName==="INPUT") $("code-entry-area").classList.contains("active") ? joinByCode() : joinRoom();
+});
+document.addEventListener("keydown", e => {
+  if(e.key==="Escape"){ closeCoinModal(); closeSwapModal(); }
+});
+let swipeX = null;
+const stage = document.querySelector(".gallery-img-container");
+stage.addEventListener("pointerdown", e => swipeX = e.clientX);
+stage.addEventListener("pointerup", e => { const d = e.clientX - swipeX; if(swipeX!==null && Math.abs(d)>50) d<0 ? nextImg() : prevImg(); swipeX=null; });
+if(!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $("btn-fullscreen").hidden = true;
 </script>
 </body>
 </html>
